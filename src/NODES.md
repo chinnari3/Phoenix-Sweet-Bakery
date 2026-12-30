@@ -31,3 +31,11 @@ Content-Length: 13
  - Added replyTo so the owner can reply directly to the visitor.
  - Updated email_sent to true after successful email delivery.
  - If Brevo fails, the lead remains saved and email_sent stays false.
+
+ Task-5
+ - Created public/admin.html.
+ - Added protected GET /api/leads route.
+ - Added ADMIN_TOKEN authentication.
+ - Displayed leads in a table.
+ - Added Resend Email button for failed emails.
+ - Tested Resend Email successfully.

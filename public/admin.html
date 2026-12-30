@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin - Leads</title>
+  <style>
+    body { font-family: Arial; padding: 20px; }
+    input, button { padding: 10px; margin: 5px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+  </style>
+</head>
+<body>
+  <h2>Owner - Leads List</h2>
+
+  <input type="password" id="token" placeholder="Enter admin token">
+  <button onclick="loadLeads()">Load Leads</button>
+
+  <p id="status"></p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Phone</th>
+        <th>Message</th>
+        <th>Email Sent</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody id="leads"></tbody>
+  </table>
+
+  <script>
+    async function loadLeads() {
+      const token = document.getElementById("token").value;
+      const status = document.getElementById("status");
+      const tbody = document.getElementById("leads");
+
+      status.textContent = "Loading...";
+      tbody.innerHTML = "";
+
+      try {
+        const response = await fetch("/api/leads", {
+          headers: { "x-admin-token": token }
+        });
+
+        if (response.status === 401) {
+          status.textContent = "Invalid admin token";
+          return;
+        }
+
+        if (!response.ok) throw new Error("Failed");
+
+        const data = await response.json();
+
+        data.leads.forEach(lead => {
+          const tr = document.createElement("tr");
+
+          [
+            lead.created_at,
+            lead.name,
+            lead.email,
+            lead.phone || "",
+            lead.message,
+            lead.email_sent ? "Yes" : "No"
+          ].forEach(value => {
+            const td = document.createElement("td");
+            td.textContent = value ?? "";
+            tr.appendChild(td);
+          });
+
+          const action = document.createElement("td");
+
+          if (!lead.email_sent) {
+            const button = document.createElement("button");
+            button.textContent = "Resend Email";
+            button.onclick = () => resendEmail(lead.id);
+            action.appendChild(button);
+          }
+
+          tr.appendChild(action);
+          tbody.appendChild(tr);
+        });
+
+        status.textContent = data.leads.length + " leads found";
+
+      } catch (error) {
+        status.textContent = "Could not load leads";
+      }
+    }
+
+    async function resendEmail(id) {
+      const token = document.getElementById("token").value;
+
+      const response = await fetch(`/api/leads/${id}/notify`, {
+        method: "POST",
+        headers: { "x-admin-token": token }
+      });
+
+      const result = await response.json();
+      alert(result.message || result.error);
+
+      if (response.ok) loadLeads();
+    }
+  </script>
